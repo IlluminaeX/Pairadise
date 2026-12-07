@@ -1,0 +1,24 @@
+<Window x:Class="Pairadise.RenameDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Rename device" Icon="Assets/pairadise.ico" Width="440" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="{StaticResource Bg}"
+        Foreground="{StaticResource Fg}" FontFamily="Segoe UI Variable, Segoe UI" FontSize="14">
+    <Border BorderBrush="{StaticResource CardBorder}" BorderThickness="1" Margin="12" CornerRadius="8"
+            Background="{StaticResource Card}" Padding="20">
+        <StackPanel>
+            <TextBlock Text="// RENAME" FontFamily="{StaticResource Mono}" FontSize="12"
+                       Foreground="{StaticResource Accent}" Margin="0,0,0,8"/>
+            <TextBlock x:Name="Hint" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12" FontSize="13"/>
+            <TextBox x:Name="NameBox" Padding="10,8" Background="#0B1020"
+                     Foreground="{StaticResource Fg}" BorderBrush="#2A3858"
+                     CaretBrush="{StaticResource Accent}" FontSize="16"
+                     FontFamily="{StaticResource Display}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button Content="Clear nickname" Style="{StaticResource GhostBtn}" Click="Clear_Click"/>
+                <Button Content="Cancel" Style="{StaticResource Btn}" IsCancel="True"/>
+                <Button Content="Save" Style="{StaticResource PrimaryBtn}" IsDefault="True" Click="Save_Click"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

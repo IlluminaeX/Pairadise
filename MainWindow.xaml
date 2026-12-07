@@ -1,0 +1,209 @@
+<Window x:Class="Pairadise.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Pairadise" Icon="Assets/pairadise.ico" Width="820" Height="700" MinWidth="620" MinHeight="460"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Fg}"
+        FontFamily="Segoe UI Variable, Segoe UI" FontSize="14"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="B2V"/>
+
+        <!-- Paired device card -->
+        <DataTemplate x:Key="DeviceCard">
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Width="3" CornerRadius="2" Margin="0,2,12,2">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#2A3858"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource Good}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    </Border>
+
+                    <Border Grid.Column="1" Width="46" Height="46" CornerRadius="10" Background="#0B1020"
+                            BorderBrush="#26335A" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="22"
+                                   Foreground="{StaticResource Accent}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DisplayName}" FontFamily="{StaticResource Display}" FontSize="17"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Subtitle}" Foreground="{StaticResource Muted}" FontSize="12"
+                                   Visibility="{Binding HasSubtitle, Converter={StaticResource B2V}}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource Pill}">
+                                <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource PillText}"/>
+                            </Border>
+                            <TextBlock Text="  ◈ INPUT DETECTED" FontFamily="{StaticResource Mono}" FontSize="10.5"
+                                       Foreground="{StaticResource Accent}" VerticalAlignment="Bottom" Margin="4,0,0,1"
+                                       Visibility="{Binding Active, Converter={StaticResource B2V}}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center"
+                                IsEnabled="{Binding NotBusy}">
+                        <Button Content="Ping" Style="{StaticResource PrimaryBtn}" Click="Ping_Click"
+                                Visibility="{Binding CanPing, Converter={StaticResource B2V}}"
+                                ToolTip="Rumble and flash this controller so you can tell which one it is"/>
+                        <Button Content="Rename" Style="{StaticResource Btn}" Click="Rename_Click"/>
+                        <Button Content="{Binding HideLabel}" Style="{StaticResource GhostBtn}" Click="Hide_Click"/>
+                        <Button Content="Remove" Style="{StaticResource DangerBtn}" Click="Remove_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- Nearby (unpaired) card -->
+        <DataTemplate x:Key="NearbyCard">
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="46" Height="46" CornerRadius="10" Background="#0B1020"
+                            BorderBrush="#26335A" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="22"
+                                   Foreground="{StaticResource Magenta}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DisplayName}" FontFamily="{StaticResource Display}" FontSize="17"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="IN RANGE · READY TO PAIR" FontFamily="{StaticResource Mono}" FontSize="10.5"
+                                   Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                                IsEnabled="{Binding NotBusy}">
+                        <Button Content="Pair" Style="{StaticResource PrimaryBtn}" Click="PairNearby_Click"/>
+                        <Button Content="{Binding HideLabel}" Style="{StaticResource GhostBtn}" Click="Hide_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+            <Setter Property="Margin" Value="2,0,0,10"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <!-- Faint circuit-grid backdrop -->
+        <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <DrawingBrush TileMode="Tile" Viewport="0,0,36,36" ViewportUnits="Absolute"
+                              Viewbox="0,0,36,36" ViewboxUnits="Absolute" Opacity="0.5">
+                    <DrawingBrush.Drawing>
+                        <GeometryDrawing>
+                            <GeometryDrawing.Pen>
+                                <Pen Brush="#121A2E" Thickness="1"/>
+                            </GeometryDrawing.Pen>
+                            <GeometryDrawing.Geometry>
+                                <GeometryGroup>
+                                    <LineGeometry StartPoint="0,0" EndPoint="36,0"/>
+                                    <LineGeometry StartPoint="0,0" EndPoint="0,36"/>
+                                </GeometryGroup>
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                    </DrawingBrush.Drawing>
+                </DrawingBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <RadialGradientBrush Center="0.1,0" RadiusX="0.9" RadiusY="0.7">
+                    <GradientStop Color="#2200E5FF" Offset="0"/>
+                    <GradientStop Color="#00000000" Offset="1"/>
+                </RadialGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+
+        <Grid Margin="28,22,28,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Margin="0,0,0,22">
+                <StackPanel Orientation="Horizontal">
+                    <Viewbox Width="58" Height="40" Margin="0,0,16,0">
+                        <Canvas Width="50" Height="34">
+                            <Path Stroke="{StaticResource NeonGradient}" StrokeThickness="2.2" StrokeLineJoin="Round"
+                                  Data="M12,3 L38,3 C44,3 48,9 49,17 L49,25 C49,30 46,32 43,32 C40,32 38,30 36,27 L14,27 C12,30 10,32 7,32 C4,32 1,30 1,25 L1,17 C2,9 6,3 12,3 Z">
+                                <Path.Effect>
+                                    <DropShadowEffect Color="#00E5FF" BlurRadius="10" ShadowDepth="0" Opacity="0.7"/>
+                                </Path.Effect>
+                            </Path>
+                            <Path Stroke="{StaticResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Data="M14,10 L14,20 M9,15 L19,15"/>
+                            <Ellipse Canvas.Left="33" Canvas.Top="9" Width="5" Height="5" Fill="{StaticResource Magenta}"/>
+                            <Ellipse Canvas.Left="39" Canvas.Top="14" Width="5" Height="5" Fill="{StaticResource Accent}"/>
+                            <Ellipse Canvas.Left="33" Canvas.Top="19" Width="5" Height="5" Fill="{StaticResource Good}"/>
+                        </Canvas>
+                    </Viewbox>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="PAIRADISE" FontFamily="{StaticResource Display}" FontSize="30" FontWeight="Bold"
+                                   Foreground="{StaticResource NeonGradient}"/>
+                        <TextBlock Text="BLUETOOTH  CONTROL  DECK" FontFamily="{StaticResource Mono}" FontSize="11"
+                                   Foreground="{StaticResource Muted}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button x:Name="HiddenBtn" Content="Show hidden" Style="{StaticResource GhostBtn}"
+                            Click="ToggleHidden_Click" Visibility="Collapsed"/>
+                    <Button x:Name="ScanBtn" Content="Scan for new devices" Style="{StaticResource PrimaryBtn}" Click="Scan_Click"/>
+                    <Button x:Name="RefreshBtn" Content="Refresh" Style="{StaticResource Btn}" Click="Refresh_Click"/>
+                </StackPanel>
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,10,0">
+                    <TextBlock Text="// PAIRED DEVICES" Style="{StaticResource SectionLabel}"/>
+                    <ItemsControl x:Name="PairedList" ItemTemplate="{StaticResource DeviceCard}"/>
+                    <TextBlock x:Name="EmptyText" Text="No paired devices to show." Foreground="{StaticResource Muted}"
+                               FontFamily="{StaticResource Mono}" Visibility="Collapsed" Margin="2,0,0,12"/>
+
+                    <StackPanel x:Name="NearbyPanel" Visibility="Collapsed" Margin="0,16,0,0">
+                        <TextBlock Text="// NEARBY · PUT A DEVICE IN PAIRING MODE" Style="{StaticResource SectionLabel}"
+                                   Foreground="{StaticResource Magenta}"/>
+                        <ItemsControl x:Name="NearbyList" ItemTemplate="{StaticResource NearbyCard}"/>
+                        <TextBlock x:Name="NearbyEmpty" Text="Listening for devices…" Foreground="{StaticResource Muted}"
+                                   FontFamily="{StaticResource Mono}" Visibility="Collapsed" Margin="2,0,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Status line -->
+            <Border Grid.Row="2" BorderBrush="{StaticResource CardBorder}" BorderThickness="0,1,0,0"
+                    Margin="0,10,0,0" Padding="0,10,0,12">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="›" FontFamily="{StaticResource Mono}" Foreground="{StaticResource Accent}"
+                               FontSize="13" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="StatusText" FontFamily="{StaticResource Mono}" Foreground="{StaticResource Muted}"
+                               FontSize="12" TextWrapping="Wrap" Text="Ready."/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
